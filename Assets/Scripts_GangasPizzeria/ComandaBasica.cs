@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
@@ -14,12 +15,21 @@ public class ComandaBasica : MonoBehaviour
     [Tooltip("Si es false, no permite ingredientes extra ni de otros tags en los sockets.")]
     public bool permitirIngredientesExtra = false;
 
-    [Header("Puntos y sockets de la pizza")]
+    [Header("Dinero y sockets de la pizza")]
+    public string simboloMoneda = "$";
     public int puntosPorComanda = 100;
     public int puntosActuales = 0;
 
+    [Header("UI de la tele (opcional)")]
+    public TMP_Text textoDinero;
+
     // Arrastra aquí todos los objetos de la pizza que tienen XRSocketInteractor
     public List<XRSocketInteractor> socketsDeLaPizza = new List<XRSocketInteractor>();
+
+    private void Start()
+    {
+        RefrescarUI();
+    }
 
     /// <summary>
     /// Valida los sockets de la pizza actual. Devuelve true si la comanda es correcta.
@@ -74,11 +84,18 @@ public class ComandaBasica : MonoBehaviour
         if (cumple1 && cumple2 && sinExtras)
         {
             puntosActuales += puntosPorComanda;
-            Debug.Log($"¡Comanda correcta! Puntos totales: {puntosActuales}");
+            RefrescarUI();
+            Debug.Log($"¡Comanda correcta! Caja: {simboloMoneda}{puntosActuales}");
             return true;
         }
 
         Debug.Log($"Comanda incorrecta ({tagIngrediente1}: {contador1}/{cantidadIngrediente1}, {tagIngrediente2}: {contador2}/{cantidadIngrediente2}, total sockets: {totalOcupados}).");
         return false;
+    }
+
+    public void RefrescarUI()
+    {
+        if (textoDinero != null)
+            textoDinero.text = $"{simboloMoneda}{puntosActuales}";
     }
 }

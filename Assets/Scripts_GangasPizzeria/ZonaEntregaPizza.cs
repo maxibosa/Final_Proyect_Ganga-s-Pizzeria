@@ -1,6 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 public class ZonaEntrega : MonoBehaviour
 {
@@ -17,6 +19,7 @@ public class ZonaEntrega : MonoBehaviour
     [Header("Control de entrega")]
     public float cooldownSegundos = 1f;
     private float ultimoDisparo;
+    private readonly HashSet<int> pizzasEnProceso = new HashSet<int>();
 
     private void OnTriggerEnter(Collider other)
     {
@@ -27,7 +30,9 @@ public class ZonaEntrega : MonoBehaviour
         if (raizPizza == null)
             return;
 
-        ultimoDisparo = Time.time;
+        int idPizza = raizPizza.gameObject.GetInstanceID();
+        if (pizzasEnProceso.Contains(idPizza))
+            return;
 
         bool correcta = leerSocketsDeLaPizzaEntrante
             ? comanda.EvaluarPizza(raizPizza)
@@ -36,8 +41,11 @@ public class ZonaEntrega : MonoBehaviour
         if (!correcta)
             return; // Si falla, se queda en la zona y no hay confeti
 
+        ultimoDisparo = Time.time;
+        pizzasEnProceso.Add(idPizza);
+
         LanzarConfeti(raizPizza);
-        StartCoroutine(DestruirPizzaSegura(raizPizza.gameObject));
+        StartCoroutine(DestruirEntregaCompletaSegura(raizPizza.gameObject));
     }
 
     private void LanzarConfeti(Transform raizPizza)
@@ -64,18 +72,52 @@ public class ZonaEntrega : MonoBehaviour
         return null;
     }
 
-    private IEnumerator DestruirPizzaSegura(GameObject pizzaGO)
+    private IEnumerator DestruirEntregaCompletaSegura(GameObject pizzaGO)
     {
         if (pizzaGO == null)
             yield break;
 
-        XRGrabInteractable grab = pizzaGO.GetComponent<XRGrabInteractable>();
-        if (grab != null)
-            grab.enabled = false;
+        int idPizza = pizzaGO.GetInstanceID();
 
+        // Bloquea agarre de la pizza para que no se pueda rescatar durante el borrado
+        XRGrabInteractable grabPizza = pizzaGO.GetComponent<XRGrabInteractable>();
+        if (grabPizza != null)
+            grabPizza.enabled = false;
+
+        // Recoge todos los ingredientes pegados en los sockets de la pizza
+        HashSet<GameObject> ingredientesABorrar = new HashSet<GameObject>();
+        XRSocketInteractor[] sockets = pizzaGO.GetComponentsInChildren<XRSocketInteractor>(true);
+
+        foreach (XRSocketInteractor socket in sockets)
+        {
+            if (socket == null)
+                continue;
+
+            foreach (var interactable in socket.interactablesSelected)
+            {
+                if (interactable == null)
+                    continue;
+
+                GameObject objIngrediente = interactable.transform.gameObject;
+                if (objIngrediente != pizzaGO)
+                    ingredientesABorrar.Add(objIngrediente);
+            }
+
+            socket.socketActive = false;
+        }
+
+        // Espera un frame para que XR Interaction Toolkit libere selecciones limpiamente
         yield return null;
+
+        foreach (GameObject ingrediente in ingredientesABorrar)
+        {
+            if (ingrediente != null)
+                Destroy(ingrediente);
+        }
 
         if (pizzaGO != null)
             Destroy(pizzaGO);
+
+        pizzasEnProceso.Remove(idPizza);
     }
 }
