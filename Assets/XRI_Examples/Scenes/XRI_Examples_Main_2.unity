@@ -38326,6 +38326,10 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 1506591243}
     - target: {fileID: 2897821834431017731, guid: a19c83c12765a774fb0d6572a73df440, type: 3}
+      propertyPath: permitirIngredientesExtra
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 2897821834431017731, guid: a19c83c12765a774fb0d6572a73df440, type: 3}
       propertyPath: 'socketsDeLaPizza.Array.data[0]'
       value: 
       objectReference: {fileID: 359709381}
