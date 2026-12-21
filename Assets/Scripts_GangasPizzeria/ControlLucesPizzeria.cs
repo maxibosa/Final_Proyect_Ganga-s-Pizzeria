@@ -9,10 +9,11 @@ public class ControlLucesPizzeria : MonoBehaviour
     [Range(0.05f, 1f)]
     public float factorIntensidadBaja = 0.15f;
     public float intensidadMinimaPenumbra = 0.8f;
-    public float velocidadTransicion = 3f;
+    public float velocidadTransicion = 25f;
 
     private readonly Dictionary<Light, float> intensidadesOriginales = new Dictionary<Light, float>();
     private readonly Dictionary<Light, float> intensidadesObjetivo = new Dictionary<Light, float>();
+    private bool estaEnPenumbra = false;
 
     private void Awake()
     {
@@ -47,8 +48,17 @@ public class ControlLucesPizzeria : MonoBehaviour
         }
     }
 
+    public void AlternarLuces()
+    {
+        if (estaEnPenumbra)
+            EncenderTodasLasLuces();
+        else
+            BajarLucesPenumbra();
+    }
+
     public void BajarLucesPenumbra()
     {
+        estaEnPenumbra = true;
         foreach (Light luz in lucesSala)
         {
             if (luz == null) continue;
@@ -59,10 +69,12 @@ public class ControlLucesPizzeria : MonoBehaviour
                 Mathf.Max(intensidadMinimaPenumbra, baseIntensity * factorIntensidadBaja)
             );
         }
+        Debug.Log("[ControlLuces] Bajando a penumbra");
     }
 
     public void EncenderTodasLasLuces()
     {
+        estaEnPenumbra = false;
         foreach (Light luz in lucesSala)
         {
             if (luz == null) continue;
@@ -72,5 +84,6 @@ public class ControlLucesPizzeria : MonoBehaviour
                 intensidadesObjetivo[luz] = original;
             }
         }
+        Debug.Log("[ControlLuces] Encendiendo luces");
     }
 }
