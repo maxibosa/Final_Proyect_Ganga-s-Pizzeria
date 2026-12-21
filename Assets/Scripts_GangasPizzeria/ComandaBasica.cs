@@ -6,10 +6,13 @@ public class ComandaBasica : MonoBehaviour
 {
     [Header("Lo que pide esta comanda")]
     public string tagIngrediente1 = "Pepperoni";
-    public int cantidadIngrediente1 = 1;
+    public int cantidadIngrediente1 = 2;
 
     public string tagIngrediente2 = "Champinon";
-    public int cantidadIngrediente2 = 1;
+    public int cantidadIngrediente2 = 3;
+
+    [Tooltip("Si es false, no permite ingredientes extra ni de otros tags en los sockets.")]
+    public bool permitirIngredientesExtra = false;
 
     [Header("Puntos y sockets de la pizza")]
     public int puntosPorComanda = 100;
@@ -18,41 +21,64 @@ public class ComandaBasica : MonoBehaviour
     // Arrastra aquí todos los objetos de la pizza que tienen XRSocketInteractor
     public List<XRSocketInteractor> socketsDeLaPizza = new List<XRSocketInteractor>();
 
-    public void EntregarPizza()
+    /// <summary>
+    /// Valida los sockets de la pizza actual. Devuelve true si la comanda es correcta.
+    /// </summary>
+    public bool EntregarPizza()
     {
+        return EvaluarSockets(socketsDeLaPizza);
+    }
+
+    /// <summary>
+    /// Variante útil si quieres leer los sockets de una pizza concreta que entra al trigger.
+    /// </summary>
+    public bool EvaluarPizza(Transform raizPizza)
+    {
+        if (raizPizza == null)
+            return false;
+
+        XRSocketInteractor[] socketsDetectados = raizPizza.GetComponentsInChildren<XRSocketInteractor>(true);
+        if (socketsDetectados == null || socketsDetectados.Length == 0)
+            return EvaluarSockets(socketsDeLaPizza);
+
+        return EvaluarSockets(socketsDetectados);
+    }
+
+    private bool EvaluarSockets(IEnumerable<XRSocketInteractor> sockets)
+    {
+        if (sockets == null)
+            return false;
+
         int contador1 = 0;
         int contador2 = 0;
+        int totalOcupados = 0;
 
-        foreach (XRSocketInteractor socket in socketsDeLaPizza)
+        foreach (XRSocketInteractor socket in sockets)
         {
             if (socket == null || !socket.hasSelection || socket.interactablesSelected.Count == 0)
-            {
                 continue;
-            }
 
+            totalOcupados++;
             GameObject objetoPegado = socket.interactablesSelected[0].transform.gameObject;
 
             if (objetoPegado.CompareTag(tagIngrediente1))
-            {
                 contador1++;
-            }
             else if (objetoPegado.CompareTag(tagIngrediente2))
-            {
                 contador2++;
-            }
         }
 
-        bool cumpleIngrediente1 = (contador1 == cantidadIngrediente1);
-        bool cumpleIngrediente2 = (contador2 == cantidadIngrediente2);
+        bool cumple1 = contador1 == cantidadIngrediente1;
+        bool cumple2 = contador2 == cantidadIngrediente2;
+        bool sinExtras = permitirIngredientesExtra || (totalOcupados == contador1 + contador2);
 
-        if (cumpleIngrediente1 && cumpleIngrediente2)
+        if (cumple1 && cumple2 && sinExtras)
         {
             puntosActuales += puntosPorComanda;
-            Debug.Log("¡Comanda correcta! Puntos totales: " + puntosActuales);
+            Debug.Log($"¡Comanda correcta! Puntos totales: {puntosActuales}");
+            return true;
         }
-        else
-        {
-            Debug.Log("Comanda incorrecta. No se suman puntos.");
-        }
+
+        Debug.Log($"Comanda incorrecta ({tagIngrediente1}: {contador1}/{cantidadIngrediente1}, {tagIngrediente2}: {contador2}/{cantidadIngrediente2}, total sockets: {totalOcupados}).");
+        return false;
     }
 }
